@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QPSK Simulation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(180deg, #0d1117 0%, #161b22 100%);
+    min-height: 100vh;
+    color: #c9d1d9;
+  }
+
+  /* ── Nav ── */
+  .nav-link {
+    font-size: 0.875rem; font-weight: 500; color: #8b949e;
+    text-decoration: none; padding: 0.4rem 0.75rem;
+    border-radius: 6px; transition: color 0.15s, background 0.15s;
+  }
+  .nav-link:hover { color: #f0f6fc; background: rgba(177,186,196,0.08); }
+  .nav-link.active { color: #f0f6fc; background: rgba(177,186,196,0.1); }
+
+  /* ── Card ── */
+  .card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 16px;
+  }
+
+  /* ── Progress bar ── */
+  #progress-bar {
+    height: 4px;
+    background: #388bfd;
+    border-radius: 9999px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  #progress-track {
+    height: 4px;
+    background: #21262d;
+    border-radius: 9999px;
+  }
+
+  /* ── Option button ── */
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    background: #0d1117;
+    border: 1.5px solid #30363d;
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: #c9d1d9;
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    line-height: 1.5;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: #388bfd;
+    background: rgba(56,139,253,0.08);
+    color: #f0f6fc;
+  }
+  .option-btn:disabled { cursor: not-allowed; }
+  .option-btn.selected {
+    border-color: #388bfd;
+    background: rgba(56,139,253,0.12);
+    color: #79c0ff;
+  }
+  .option-btn.correct {
+    border-color: #3fb950 !important;
+    background: rgba(63,185,80,0.1) !important;
+    color: #3fb950 !important;
+  }
+  .option-btn.wrong {
+    border-color: #f85149 !important;
+    background: rgba(248,81,73,0.1) !important;
+    color: #f85149 !important;
+  }
+
+  /* ── Option letter badge ── */
+  .opt-letter {
+    flex-shrink: 0;
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 700;
+    background: rgba(177,186,196,0.1);
+    color: #8b949e;
+    transition: background 0.15s, color 0.15s;
+  }
+  .option-btn.correct  .opt-letter { background: rgba(63,185,80,0.25);  color: #3fb950; }
+  .option-btn.wrong    .opt-letter { background: rgba(248,81,73,0.25);   color: #f85149; }
+  .option-btn.selected .opt-letter { background: rgba(56,139,253,0.25);  color: #79c0ff; }
+
+  /* ── Explanation box ── */
+  #explanation-box {
+    display: none;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    margin-top: 4px;
+  }
+  #explanation-box.correct-exp {
+    background: rgba(63,185,80,0.08);
+    border: 1px solid rgba(63,185,80,0.25);
+    color: #7ee787;
+  }
+  #explanation-box.wrong-exp {
+    background: rgba(248,81,73,0.08);
+    border: 1px solid rgba(248,81,73,0.25);
+    color: #ffa198;
+  }
+
+  /* ── Score ring ── */
+  .score-ring {
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    font-weight: 800;
+    border: 4px solid transparent;
+    margin: 0 auto;
+  }
+
+  /* ── Fade animation ── */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 99px; }
+</style>
+</head>
+
+<body class="gradient-bg text-white min-h-screen flex flex-col">
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav style="background:#161b22;border-bottom:1px solid #30363d;" class="sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <div class="flex items-center space-x-3">
+        <span class="text-2xl">&#128225;</span>
+        <span class="font-bold text-lg tracking-tight text-white">QPSK Quiz</span>
+  
+      </div>
+      <div class="flex space-x-1">
+        <a href="qpsk-theory.html"    class="nav-link">Theory</a>
+        <a href="qpsk-simulator.html" class="nav-link">Simulation</a>
+        <a href="qpsk-quiz.html"      class="nav-link active">Quiz</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-12 flex-grow w-full">
+
+  <!-- ── Header ── -->
+  <div class="text-center mb-8 space-y-3">
+    
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-white">MCQ Quiz</h1>
+    <p class="text-gray-400 text-sm">
+      Test your understanding of Quadrature Phase Shift Keying (QPSK) across 10 questions.
+    </p>
+  </div>
+
+  <!-- ═══════════ START SCREEN ═══════════ -->
+  <div id="start-screen" class="card p-8 space-y-6 text-center fade-in">
+    <div class="text-5xl">&#127979;</div>
+    <h2 class="text-2xl font-bold text-white">Ready to begin?</h2>
+    <p class="text-gray-400 text-sm leading-relaxed max-w-md mx-auto">
+      This quiz contains <strong class="text-white">10 multiple-choice questions</strong> covering
+      QPSK modulation principles, mathematical representation, constellation diagrams,
+      BER analysis, and practical applications.
+    </p>
+    <div class="grid grid-cols-3 gap-3 pt-2">
+      <div class="rounded-xl p-4" style="background:rgba(56,139,253,0.08);border:1px solid rgba(56,139,253,0.2);">
+        <p class="text-2xl font-bold" style="color:#79c0ff;">10</p>
+        <p class="text-xs text-gray-500 mt-0.5">Questions</p>
+      </div>
+      <div class="rounded-xl p-4" style="background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.2);">
+        <p class="text-2xl font-bold" style="color:#3fb950;">10</p>
+        <p class="text-xs text-gray-500 mt-0.5">Max Score</p>
+      </div>
+      <div class="rounded-xl p-4" style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);">
+        <p class="text-2xl font-bold" style="color:#f59e0b;">MCQ</p>
+        <p class="text-xs text-gray-500 mt-0.5">Format</p>
+      </div>
+    </div>
+    <button onclick="startQuiz()"
+      class="w-full py-3.5 rounded-xl font-bold text-white text-base transition-all duration-200"
+      style="background:#238636;border:1px solid rgba(240,246,252,0.1);"
+      onmouseover="this.style.background='#2ea043'"
+      onmouseout="this.style.background='#238636'">
+      &#9654;&nbsp; Start Quiz
+    </button>
+    <a href="qpsk-theory.html"
+       class="block text-sm mt-1"
+       style="color:#8b949e;text-decoration:none;"
+       onmouseover="this.style.color='#79c0ff'"
+       onmouseout="this.style.color='#8b949e'">
+      &#8592; Review Theory First
+    </a>
+  </div>
+
+  <!-- ═══════════ QUIZ SCREEN ═══════════ -->
+  <div id="quiz-screen" class="hidden space-y-5">
+
+    <!-- Progress & counter -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between text-xs text-gray-500">
+        <span>Question <span id="q-counter" class="font-semibold text-gray-300">1</span> of 10</span>
+        <span>Score: <span id="live-score" class="font-semibold text-green-400">0</span> / <span id="live-total">0</span></span>
+      </div>
+      <div id="progress-track"><div id="progress-bar" style="width:10%;"></div></div>
+    </div>
+
+    <!-- Question card -->
+    <div id="question-card" class="card p-7 space-y-5 fade-in">
+
+      <!-- Category tag + question text -->
+      <div class="space-y-3">
+        <span id="q-category" class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full"
+              style="background:rgba(56,139,253,0.12);color:#79c0ff;border:1px solid rgba(56,139,253,0.25);">
+          Category
+        </span>
+        <h2 id="q-text" class="text-lg font-semibold text-white leading-relaxed"></h2>
+      </div>
+
+      <!-- Options -->
+      <div id="options-container" class="space-y-2.5"></div>
+
+      <!-- Explanation -->
+      <div id="explanation-box"></div>
+
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex items-center justify-between pt-1">
+      <div id="answer-indicator" class="text-sm font-medium hidden"></div>
+      <button id="next-btn"
+        onclick="nextQuestion()"
+        class="hidden ml-auto py-2.5 px-6 rounded-xl font-semibold text-white text-sm transition-all duration-200"
+        style="background:#388bfd;border:1px solid rgba(56,139,253,0.4);"
+        onmouseover="this.style.background='#1f6feb'"
+        onmouseout="this.style.background='#388bfd'">
+        Next Question &nbsp;&#8594;
+      </button>
+      <button id="finish-btn"
+        onclick="showResult()"
+        class="hidden ml-auto py-2.5 px-6 rounded-xl font-semibold text-white text-sm transition-all duration-200"
+        style="background:#238636;border:1px solid rgba(63,185,80,0.4);"
+        onmouseover="this.style.background='#2ea043'"
+        onmouseout="this.style.background='#238636'">
+        View Results &nbsp;&#9654;
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════ RESULT SCREEN ═══════════ -->
+  <div id="result-screen" class="hidden">
+    <div class="card p-8 space-y-7 text-center fade-in">
+
+      <div id="score-ring" class="score-ring"></div>
+
+      <div class="space-y-2">
+        <h2 id="result-title" class="text-2xl font-extrabold text-white"></h2>
+        <p id="result-subtitle" class="text-gray-400 text-sm"></p>
+      </div>
+
+      <!-- Answer breakdown -->
+      <div class="rounded-xl overflow-hidden" style="border:1px solid #30363d;">
+        <div style="background:#0d1117;border-bottom:1px solid #30363d;"
+             class="px-5 py-3 text-xs font-semibold uppercase tracking-widest text-gray-500 text-left">
+          Answer Breakdown
+        </div>
+        <div id="breakdown-list" class="divide-y" style="border-color:#21262d;"></div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="rounded-xl p-4" style="background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.2);">
+          <p id="stat-correct" class="text-2xl font-bold text-green-400">0</p>
+          <p class="text-xs text-gray-500 mt-0.5">Correct</p>
+        </div>
+        <div class="rounded-xl p-4" style="background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);">
+          <p id="stat-wrong" class="text-2xl font-bold text-red-400">0</p>
+          <p class="text-xs text-gray-500 mt-0.5">Wrong</p>
+        </div>
+        <div class="rounded-xl p-4" style="background:rgba(56,139,253,0.08);border:1px solid rgba(56,139,253,0.2);">
+          <p id="stat-pct" class="text-2xl font-bold" style="color:#79c0ff;">0%</p>
+          <p class="text-xs text-gray-500 mt-0.5">Score</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button onclick="retryQuiz()"
+          class="flex-1 py-3 rounded-xl font-semibold text-white transition-all duration-200"
+          style="background:#238636;border:1px solid rgba(63,185,80,0.3);"
+          onmouseover="this.style.background='#2ea043'"
+          onmouseout="this.style.background='#238636'">
+          &#8635;&nbsp; Try Again
+        </button>
+        <a href="qpsk-theory.html"
+           class="flex-1 py-3 rounded-xl font-semibold text-center transition-all duration-200"
+           style="background:#161b22;border:1px solid #30363d;color:#c9d1d9;text-decoration:none;"
+           onmouseover="this.style.borderColor='#388bfd';this.style.color='#79c0ff'"
+           onmouseout="this.style.borderColor='#30363d';this.style.color='#c9d1d9'">
+          &#128218;&nbsp; Review Theory
+        </a>
+        <a href="qpsk-simulator.html"
+           class="flex-1 py-3 rounded-xl font-semibold text-center transition-all duration-200"
+           style="background:#161b22;border:1px solid #30363d;color:#c9d1d9;text-decoration:none;"
+           onmouseover="this.style.borderColor='#3fb950';this.style.color='#3fb950'"
+           onmouseout="this.style.borderColor='#30363d';this.style.color='#c9d1d9'">
+          &#128225;&nbsp; Simulation
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+/* ================================================================
+   QPSK Quiz — Vanilla JavaScript
+   10 questions, immediate feedback, full result breakdown.
+================================================================ */
+
+var QUESTIONS = [
+  {
+    category: 'Fundamentals',
+    text: 'How many bits does each QPSK symbol carry?',
+    options: ['1 bit', '2 bits', '3 bits', '4 bits'],
+    answer: 1,
+    explanation: 'QPSK maps pairs of bits (dibits) to one of four phase states, so each symbol carries exactly 2 bits. This is why QPSK has twice the spectral efficiency of BPSK.'
+  },
+  {
+    category: 'Constellation',
+    text: 'In standard Gray-coded QPSK, by how many degrees are adjacent constellation points separated?',
+    options: ['45 degrees', '90 degrees', '120 degrees', '180 degrees'],
+    answer: 1,
+    explanation: 'QPSK places four symbols at phase angles pi/4, 3pi/4, 5pi/4, and 7pi/4 -- exactly 90 degrees apart. This equal angular spacing maximises the Euclidean distance between symbols.'
+  },
+  {
+    category: 'Mathematics',
+    text: 'What is the correct expression for the QPSK modulated signal?',
+    options: [
+      's(t) = A * cos(2*pi*fc*t + phi_k)',
+      's(t) = I(t) * cos(2*pi*fc*t) - Q(t) * sin(2*pi*fc*t)',
+      'Both A and B are equivalent',
+      's(t) = A * sin(2*pi*fc*t) + phi_k'
+    ],
+    answer: 2,
+    explanation: 'Both expressions are mathematically equivalent. s(t) = A*cos(2*pi*fc*t + phi_k) is the amplitude-phase form, while the I/Q form explicitly shows the two orthogonal components. Expanding the phase form using the cosine addition identity yields the I/Q form.'
+  },
+  {
+    category: 'Gray Coding',
+    text: 'What is the primary advantage of using Gray coding in QPSK symbol mapping?',
+    options: [
+      'It increases the data rate',
+      'Adjacent symbols differ by only one bit, minimising bit errors from phase detection errors',
+      'It reduces the carrier frequency required',
+      'It eliminates the need for a local oscillator at the receiver'
+    ],
+    answer: 1,
+    explanation: 'With Gray coding, adjacent phase symbols differ by exactly one bit. When noise causes the receiver to detect a neighbouring symbol incorrectly, only a single bit error occurs instead of two. This halves the average BER in many practical scenarios.'
+  },
+  {
+    category: 'Modulation',
+    text: 'In QPSK, the I channel is modulated by which carrier component?',
+    options: [
+      'sin(2*pi*fc*t)',
+      'cos(2*pi*fc*t)',
+      'A constant DC value',
+      'A square wave at frequency fc'
+    ],
+    answer: 1,
+    explanation: 'The In-phase (I) channel multiplies the I baseband signal with cos(2*pi*fc*t), while the Quadrature (Q) channel multiplies with -sin(2*pi*fc*t). The orthogonality of sine and cosine ensures the two channels do not interfere with each other.'
+  },
+  {
+    category: 'Demodulation',
+    text: 'Which type of detection is required for QPSK demodulation?',
+    options: [
+      'Non-coherent envelope detection',
+      'Coherent detection using a phase-synchronised local carrier',
+      'Differential detection only',
+      'Direct sampling without any carrier reference'
+    ],
+    answer: 1,
+    explanation: 'QPSK requires coherent detection -- the receiver must generate local carrier references (cos and sin) that are precisely phase-synchronised with the transmitted carrier. The received signal is correlated against these references to recover the I and Q components independently.'
+  },
+  {
+    category: 'Applications',
+    text: 'Which communication standard commonly uses QPSK for satellite downlink transmission?',
+    options: [
+      'DVB-S and DVB-S2',
+      'Bluetooth Classic',
+      'Z-Wave',
+      'LoRa (Long Range)'
+    ],
+    answer: 0,
+    explanation: 'DVB-S (Digital Video Broadcasting - Satellite) and its successor DVB-S2 use QPSK as their primary modulation scheme. QPSK is ideal for satellite links because its constant envelope allows efficient non-linear power amplification, critical for power-limited satellite transponders.'
+  },
+  {
+    category: 'BER Performance',
+    text: 'Compared to BPSK at the same Eb/N0, how does QPSK perform in terms of Bit Error Rate?',
+    options: [
+      'QPSK has a higher BER because it uses more phase states',
+      'QPSK has exactly the same BER performance as BPSK',
+      'QPSK always has a lower BER than BPSK',
+      'BER cannot be compared as they use different carriers'
+    ],
+    answer: 1,
+    explanation: 'At the same Eb/N0 (energy per bit to noise ratio), QPSK achieves exactly the same BER as BPSK. While QPSK uses 4 phase states, the two independent BPSK-like channels (I and Q) each experience the same noise power, resulting in identical bit error probability.'
+  },
+  {
+    category: 'Signal Properties',
+    text: 'What property of QPSK allows the use of non-linear (Class C) power amplifiers without signal distortion?',
+    options: [
+      'Variable amplitude envelope',
+      'Constant envelope (fixed signal amplitude)',
+      'Low carrier frequency',
+      'Wide spectral bandwidth'
+    ],
+    answer: 1,
+    explanation: 'QPSK has a constant amplitude envelope -- the signal power never changes, only the phase. Non-linear amplifiers like Class C distort signals with amplitude variations (AM components), but since QPSK carries information purely in phase, non-linear amplification causes no information loss.'
+  },
+  {
+    category: 'Spectral Efficiency',
+    text: 'If a BPSK system has a spectral efficiency of 1 bit/s/Hz, what is the spectral efficiency of QPSK using the same bandwidth?',
+    options: [
+      '0.5 bits/s/Hz',
+      '1 bits/s/Hz',
+      '2 bits/s/Hz',
+      '4 bits/s/Hz'
+    ],
+    answer: 2,
+    explanation: 'QPSK transmits 2 bits per symbol. Since both BPSK and QPSK use the same bandwidth (both are linear modulations with the same symbol rate), QPSK achieves 2 bits/s/Hz -- exactly double the 1 bit/s/Hz of BPSK. This is the primary motivation for using QPSK over BPSK.'
+  }
+];
+
+/* ── State ── */
+var currentQ    = 0;
+var score       = 0;
+var answered    = false;
+var userAnswers = [];   /* {selected, correct} for each question */
+
+var letters = ['A', 'B', 'C', 'D'];
+
+/* ── Helpers ── */
+function $(id) { return document.getElementById(id); }
+
+function show(id)   { $(id).classList.remove('hidden'); }
+function hide(id)   { $(id).classList.add('hidden'); }
+function fadeIn(id) {
+  var el = $(id);
+  el.classList.remove('hidden');
+  el.classList.remove('fade-in');
+  void el.offsetWidth;
+  el.classList.add('fade-in');
+}
+
+/* ── Start ── */
+function startQuiz() {
+  currentQ    = 0;
+  score       = 0;
+  answered    = false;
+  userAnswers = [];
+  hide('start-screen');
+  fadeIn('quiz-screen');
+  renderQuestion();
+}
+
+/* ── Render current question ── */
+function renderQuestion() {
+  var q = QUESTIONS[currentQ];
+  answered = false;
+
+  /* Progress */
+  $('progress-bar').style.width = ((currentQ + 1) / QUESTIONS.length * 100) + '%';
+  $('q-counter').textContent  = currentQ + 1;
+  $('live-score').textContent = score;
+  $('live-total').textContent = currentQ;
+
+  /* Category + text */
+  $('q-category').textContent = q.category;
+  $('q-text').textContent     = q.text;
+
+  /* Options */
+  var container = $('options-container');
+  container.innerHTML = '';
+  for (var i = 0; i < q.options.length; i++) {
+    var btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.setAttribute('data-index', i);
+    btn.innerHTML =
+      '<span class="opt-letter">' + letters[i] + '</span>' +
+      '<span>' + q.options[i] + '</span>';
+    btn.addEventListener('click', function() { selectOption(this); });
+    container.appendChild(btn);
+  }
+
+  /* Reset explanation + nav buttons */
+  var expBox = $('explanation-box');
+  expBox.style.display = 'none';
+  expBox.className = '';
+  expBox.innerHTML = '';
+
+  hide('next-btn');
+  hide('finish-btn');
+  hide('answer-indicator');
+
+  /* Animate card */
+  var card = $('question-card');
+  card.classList.remove('fade-in');
+  void card.offsetWidth;
+  card.classList.add('fade-in');
+}
+
+/* ── Option selected ── */
+function selectOption(btn) {
+  if (answered) return;
+  answered = true;
+
+  var selected = parseInt(btn.getAttribute('data-index'));
+  var q        = QUESTIONS[currentQ];
+  var correct  = q.answer;
+  var isRight  = selected === correct;
+
+  if (isRight) score++;
+
+  /* Store answer */
+  userAnswers.push({ selected: selected, correct: correct, isRight: isRight });
+
+  /* Disable all buttons + apply styles */
+  var allBtns = $('options-container').querySelectorAll('.option-btn');
+  for (var i = 0; i < allBtns.length; i++) {
+    allBtns[i].disabled = true;
+    var idx = parseInt(allBtns[i].getAttribute('data-index'));
+    if (idx === correct)  allBtns[i].classList.add('correct');
+    if (idx === selected && !isRight) allBtns[i].classList.add('wrong');
+    if (idx === selected &&  isRight) allBtns[i].classList.add('correct');
+  }
+
+  /* Explanation */
+  var expBox = $('explanation-box');
+  expBox.className = isRight ? 'correct-exp' : 'wrong-exp';
+  expBox.innerHTML =
+    '<strong>' + (isRight ? '&#10003; Correct! ' : '&#10007; Incorrect. ') + '</strong>' +
+    q.explanation;
+  expBox.style.display = 'block';
+
+  /* Answer indicator */
+  var ind = $('answer-indicator');
+  ind.textContent  = isRight ? '&#10003; Well done!' : '&#10007; Wrong answer';
+  ind.style.color  = isRight ? '#3fb950' : '#f85149';
+  ind.innerHTML    = isRight
+    ? '<span style="color:#3fb950;">&#10003; Well done!</span>'
+    : '<span style="color:#f85149;">&#10007; Wrong answer</span>';
+  show('answer-indicator');
+
+  /* Update live score */
+  $('live-score').textContent = score;
+  $('live-total').textContent = currentQ + 1;
+
+  /* Show next or finish */
+  if (currentQ < QUESTIONS.length - 1) {
+    show('next-btn');
+  } else {
+    show('finish-btn');
+  }
+}
+
+/* ── Next question ── */
+function nextQuestion() {
+  currentQ++;
+  renderQuestion();
+}
+
+/* ── Show result ── */
+function showResult() {
+  hide('quiz-screen');
+  fadeIn('result-screen');
+
+  var total   = QUESTIONS.length;
+  var pct     = Math.round((score / total) * 100);
+  var wrong   = total - score;
+
+  /* Score ring colour & label */
+  var ringColor, titleText, subtitleText;
+  if (pct >= 80) {
+    ringColor   = '#3fb950';
+    titleText   = 'Excellent Work!';
+    subtitleText = 'You have a strong understanding of QPSK modulation.';
+  } else if (pct >= 60) {
+    ringColor   = '#f59e0b';
+    titleText   = 'Good Effort!';
+    subtitleText = 'Review the missed topics and try again to improve.';
+  } else if (pct >= 40) {
+    ringColor   = '#388bfd';
+    titleText   = 'Keep Practising';
+    subtitleText = 'Revisit the Theory page before attempting again.';
+  } else {
+    ringColor   = '#f85149';
+    titleText   = 'Needs More Study';
+    subtitleText = 'Go through the Theory and Simulation before retrying.';
+  }
+
+  var ring = $('score-ring');
+  ring.style.border = '4px solid ' + ringColor;
+  ring.innerHTML =
+    '<span style="font-size:2.2rem;font-weight:800;color:' + ringColor + ';">' + score + '/' + total + '</span>' +
+    '<span style="font-size:0.8rem;color:#8b949e;margin-top:2px;">' + pct + '%</span>';
+
+  $('result-title').textContent    = titleText;
+  $('result-subtitle').textContent = subtitleText;
+  $('stat-correct').textContent    = score;
+  $('stat-wrong').textContent      = wrong;
+  $('stat-pct').textContent        = pct + '%';
+
+  /* Breakdown list */
+  var list = $('breakdown-list');
+  list.innerHTML = '';
+  for (var i = 0; i < QUESTIONS.length; i++) {
+    var ua  = userAnswers[i];
+    var q   = QUESTIONS[i];
+    var ok  = ua.isRight;
+    var row = document.createElement('div');
+    row.className = 'px-5 py-3 flex items-start gap-3';
+    row.style.background = ok ? 'rgba(63,185,80,0.04)' : 'rgba(248,81,73,0.04)';
+    row.innerHTML =
+      '<span style="flex-shrink:0;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;margin-top:1px;' +
+        'background:' + (ok ? 'rgba(63,185,80,0.2)' : 'rgba(248,81,73,0.2)') + ';' +
+        'color:' + (ok ? '#3fb950' : '#f85149') + ';">' +
+        (ok ? '&#10003;' : '&#10007;') +
+      '</span>' +
+      '<div style="flex:1;">' +
+        '<p style="font-size:0.8rem;color:#c9d1d9;font-weight:500;margin-bottom:2px;">' +
+          'Q' + (i+1) + '. ' + q.text.slice(0, 72) + (q.text.length > 72 ? '...' : '') +
+        '</p>' +
+        '<p style="font-size:0.72rem;color:#8b949e;">' +
+          'Your answer: <span style="color:' + (ok ? '#3fb950' : '#f85149') + ';font-weight:600;">' +
+            letters[ua.selected] + '. ' + q.options[ua.selected] +
+          '</span>' +
+          (!ok ? ' &nbsp;|&nbsp; Correct: <span style="color:#3fb950;font-weight:600;">' +
+            letters[ua.correct] + '. ' + q.options[ua.correct] + '</span>' : '') +
+        '</p>' +
+      '</div>';
+    list.appendChild(row);
+  }
+}
+
+/* ── Retry ── */
+function retryQuiz() {
+  hide('result-screen');
+  startQuiz();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QPSK Simulation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(180deg, #0d1117 0%, #161b22 100%);
+    min-height: 100vh;
+    color: #c9d1d9;
+  }
+
+  /* ── Nav ── */
+  .nav-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #8b949e;
+    text-decoration: none;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav-link:hover { color: #f0f6fc; background: rgba(177,186,196,0.08); }
+  .nav-link.active { color: #f0f6fc; background: rgba(177,186,196,0.1); }
+
+  /* ── Card ── */
+  .card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 16px;
+  }
+
+  /* ── Code / formula block ── */
+  .formula {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-left: 3px solid #388bfd;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    color: #79c0ff;
+    overflow-x: auto;
+    white-space: pre;
+    line-height: 1.7;
+  }
+
+  /* ── Block-diagram box ── */
+  .block-node {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(56,139,253,0.1);
+    border: 1px solid rgba(56,139,253,0.35);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #79c0ff;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .block-arrow {
+    color: #484f58;
+    font-size: 1.1rem;
+    margin: 0 2px;
+    user-select: none;
+  }
+
+  /* ── Tag badges ── */
+  .tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    border-radius: 9999px;
+  }
+
+  /* ── Fact pill ── */
+  .fact-pill {
+    background: rgba(56,139,253,0.08);
+    border: 1px solid rgba(56,139,253,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+  }
+
+  /* ── Pro/Con list ── */
+  .pro-item::before  { content: '✔'; color: #3fb950; margin-right: 8px; font-weight: 700; }
+  .con-item::before  { content: '✘'; color: #f85149; margin-right: 8px; font-weight: 700; }
+  .app-item::before  { content: '▶'; color: #d2a8ff; margin-right: 8px; font-size: 0.7rem; }
+
+  /* Section number badge */
+  .sec-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 9999px;
+    background: rgba(56,139,253,0.18);
+    font-size: 0.78rem; font-weight: 700; color: #79c0ff;
+    flex-shrink: 0;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 99px; }
+</style>
+</head>
+
+<body class="gradient-bg text-white min-h-screen flex flex-col">
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav style="background:#161b22;border-bottom:1px solid #30363d;" class="sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <div class="flex items-center space-x-3">
+        <span class="text-2xl">&#128225;</span>
+        <span class="font-bold text-lg tracking-tight text-white">QPSK Theory</span>
+        
+      </div>
+      <div class="flex space-x-1">
+        <a href="qpsk-theory.html"    class="nav-link active">Theory</a>
+        <a href="qpsk-simulator.html" class="nav-link">Simulation</a>
+        <a href="qpsk-quiz.html"      class="nav-link">Quiz</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10 flex-grow w-full">
+
+  <!-- ── Hero ── -->
+  <div class="text-center space-y-4 py-4">
+    
+    <h1 class="text-4xl sm:text-5xl font-extrabold text-white leading-tight">
+      Quadrature Phase<br />Shift Keying (QPSK)
+    </h1>
+    <p class="text-lg text-gray-400 max-w-xl mx-auto">
+      A phase-based digital modulation scheme that encodes two bits per symbol,
+      doubling spectral efficiency over BPSK.
+    </p>
+    <!-- Quick-stat strip -->
+    <div class="flex flex-wrap justify-center gap-3 pt-2">
+      <div class="fact-pill flex items-center gap-2">
+        <span style="color:#79c0ff;font-weight:700;">Bits / Symbol</span>
+        <span class="text-white font-bold text-lg">2</span>
+      </div>
+      <div class="fact-pill flex items-center gap-2">
+        <span style="color:#79c0ff;font-weight:700;">Constellation Points</span>
+        <span class="text-white font-bold text-lg">4</span>
+      </div>
+      <div class="fact-pill flex items-center gap-2">
+        <span style="color:#79c0ff;font-weight:700;">Phase Shifts</span>
+        <span class="text-white font-bold text-lg">90°</span>
+      </div>
+      <div class="fact-pill flex items-center gap-2">
+        <span style="color:#79c0ff;font-weight:700;">Spectral Efficiency</span>
+        <span class="text-white font-bold text-lg">2× BPSK</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── §1 Introduction ── -->
+<section class="card p-8 space-y-4">
+  <div class="flex items-center gap-3">
+    <span class="sec-num">1</span>
+    <h2 class="text-xl font-bold text-white">Introduction</h2>
+  </div>
+
+  <p class="text-gray-300 leading-relaxed">
+    <strong class="text-white">Quadrature Phase Shift Keying (QPSK)</strong> is one of the most widely used
+    digital modulation techniques in modern communication systems. It is a form of
+    <em>Phase Shift Keying (PSK)</em> in which the carrier signal assumes four distinct
+    phase states, each separated by 90°, enabling the transmission of two bits per symbol.
+  </p>
+
+  <p class="text-gray-300 leading-relaxed">
+    Compared to Binary PSK (BPSK), QPSK achieves <strong class="text-white">twice the data rate</strong>
+    within the same bandwidth, making it highly spectrum-efficient. This property makes
+    it a preferred choice in bandwidth-constrained systems such as satellite communication,
+    wireless networks, and broadband transmission systems.
+  </p>
+
+  <p class="text-gray-300 leading-relaxed">
+    In modern communication technologies, QPSK serves as a fundamental modulation scheme
+    in <strong class="text-white">OFDM-based systems</strong> and is widely adopted in standards such as
+    Wi-Fi (IEEE 802.11), LTE, and 5G. It is also commonly used as a fallback modulation
+    technique in adaptive systems when channel conditions degrade, ensuring reliable
+    data transmission under low Signal-to-Noise Ratio (SNR) conditions.
+  </p>
+
+  <div class="rounded-xl p-4 mt-2" style="background:rgba(56,139,253,0.06);border:1px solid rgba(56,139,253,0.15);">
+    <p class="text-sm text-gray-400">
+      <span class="font-semibold" style="color:#79c0ff;">Key Insight:</span>
+      QPSK maintains the <em>same bandwidth</em> as BPSK while doubling throughput by
+      encoding two bits (a <em>dibit</em>) into each symbol, making it an efficient
+      trade-off between reliability and spectral efficiency.
+    </p>
+  </div>
+</section>
+
+  <!-- ── §2 Working Principle ── -->
+  <section class="card p-8 space-y-5">
+    <div class="flex items-center gap-3">
+      <span class="sec-num">2</span>
+      <h2 class="text-xl font-bold text-white">Working Principle</h2>
+    </div>
+
+    <p class="text-gray-300 leading-relaxed">
+      QPSK works by dividing the input bit stream into pairs of bits called
+      <strong class="text-white">dibits</strong>. Each dibit is mapped to one of four possible phase angles on the
+      carrier signal. The modulator then transmits a sinusoidal wave at that exact phase
+      for the duration of one symbol period T<sub>s</sub> = 2T<sub>b</sub>.
+    </p>
+
+    <div class="space-y-3">
+      <p class="text-sm font-semibold text-gray-400 uppercase tracking-widest">Step-by-Step Process</p>
+      <div class="space-y-2">
+        <div class="flex gap-3 items-start">
+          <span class="mt-0.5 shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background:rgba(56,139,253,0.2);color:#79c0ff;">1</span>
+          <p class="text-gray-300 text-sm leading-relaxed">
+            <strong class="text-white">Serial-to-Parallel Conversion:</strong>
+            The incoming bit stream is split into two parallel streams — odd bits form the
+            <span style="color:#00ff88;">In-Phase (I)</span> channel, even bits form the
+            <span style="color:#ffb800;">Quadrature (Q)</span> channel.
+          </p>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="mt-0.5 shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background:rgba(56,139,253,0.2);color:#79c0ff;">2</span>
+          <p class="text-gray-300 text-sm leading-relaxed">
+            <strong class="text-white">Baseband Signal Generation:</strong>
+            Each parallel stream is converted to a baseband NRZ signal: bit 1 → +A (positive amplitude),
+            bit 0 → −A (negative amplitude).
+          </p>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="mt-0.5 shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background:rgba(56,139,253,0.2);color:#79c0ff;">3</span>
+          <p class="text-gray-300 text-sm leading-relaxed">
+            <strong class="text-white">Carrier Multiplication:</strong>
+            The I channel multiplies with <span style="color:#60a5fa;">cos(2πf<sub>c</sub>t)</span>
+            and the Q channel multiplies with <span style="color:#f472b6;">−sin(2πf<sub>c</sub>t)</span>.
+          </p>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="mt-0.5 shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background:rgba(56,139,253,0.2);color:#79c0ff;">4</span>
+          <p class="text-gray-300 text-sm leading-relaxed">
+            <strong class="text-white">Signal Summation:</strong>
+            The two modulated streams are added together to form the final QPSK-modulated signal s(t).
+          </p>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="mt-0.5 shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                style="background:rgba(56,139,253,0.2);color:#79c0ff;">5</span>
+          <p class="text-gray-300 text-sm leading-relaxed">
+            <strong class="text-white">Coherent Demodulation:</strong>
+            At the receiver, correlators multiply the received signal with local carrier references.
+            A threshold detector then recovers the original dibits from the correlator outputs.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── §3 Mathematical Representation ── -->
+  <section class="card p-8 space-y-5">
+    <div class="flex items-center gap-3">
+      <span class="sec-num">3</span>
+      <h2 class="text-xl font-bold text-white">Mathematical Representation</h2>
+    </div>
+
+    <p class="text-gray-300 leading-relaxed">
+      The QPSK modulated signal is expressed as the superposition of an
+      in-phase (I) and quadrature (Q) component:
+    </p>
+    <div class="formula">s(t) = I(t) · cos(2πf<sub>c</sub>t) − Q(t) · sin(2πf<sub>c</sub>t)</div>
+
+    <p class="text-gray-300 leading-relaxed">
+      Equivalently, it can be written in amplitude-phase form using a single carrier:
+    </p>
+    <div class="formula">s(t) = A · cos(2πf<sub>c</sub>t + φ<sub>k</sub>)
+
+where:
+  A      = signal amplitude
+  f<sub>c</sub>    = carrier frequency (Hz)
+  φ<sub>k</sub>   = phase angle for the k-th symbol ∈ {π/4, 3π/4, 5π/4, 7π/4}</div>
+
+    <p class="text-sm font-semibold text-gray-400 uppercase tracking-widest mt-2">
+      Gray-Coded Symbol Mapping (Standard QPSK)
+    </p>
+    <div class="overflow-x-auto rounded-xl" style="border:1px solid #30363d;">
+      <table class="w-full text-sm">
+        <thead>
+          <tr style="background:#0d1117;border-bottom:1px solid #30363d;">
+            <th class="px-5 py-3 text-left font-semibold text-gray-400">Dibit</th>
+            <th class="px-5 py-3 text-left font-semibold text-gray-400">Phase φ<sub>k</sub></th>
+            <th class="px-5 py-3 text-left font-semibold text-gray-400">I = cos(φ<sub>k</sub>)</th>
+            <th class="px-5 py-3 text-left font-semibold text-gray-400">Q = sin(φ<sub>k</sub>)</th>
+            <th class="px-5 py-3 text-left font-semibold text-gray-400">Quadrant</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #21262d;">
+            <td class="px-5 py-3 font-mono font-bold" style="color:#79c0ff;">00</td>
+            <td class="px-5 py-3 font-mono" style="color:#fde68a;">π/4  &nbsp;(45°)</td>
+            <td class="px-5 py-3 font-mono text-green-400">+1/√2</td>
+            <td class="px-5 py-3 font-mono text-green-400">+1/√2</td>
+            <td class="px-5 py-3 text-gray-400">I (+I, +Q)</td>
+          </tr>
+          <tr style="border-bottom:1px solid #21262d;">
+            <td class="px-5 py-3 font-mono font-bold" style="color:#79c0ff;">01</td>
+            <td class="px-5 py-3 font-mono" style="color:#fde68a;">3π/4 (135°)</td>
+            <td class="px-5 py-3 font-mono text-red-400">−1/√2</td>
+            <td class="px-5 py-3 font-mono text-green-400">+1/√2</td>
+            <td class="px-5 py-3 text-gray-400">II (−I, +Q)</td>
+          </tr>
+          <tr style="border-bottom:1px solid #21262d;">
+            <td class="px-5 py-3 font-mono font-bold" style="color:#79c0ff;">11</td>
+            <td class="px-5 py-3 font-mono" style="color:#fde68a;">5π/4 (225°)</td>
+            <td class="px-5 py-3 font-mono text-red-400">−1/√2</td>
+            <td class="px-5 py-3 font-mono text-red-400">−1/√2</td>
+            <td class="px-5 py-3 text-gray-400">III (−I, −Q)</td>
+          </tr>
+          <tr>
+            <td class="px-5 py-3 font-mono font-bold" style="color:#79c0ff;">10</td>
+            <td class="px-5 py-3 font-mono" style="color:#fde68a;">7π/4 (315°)</td>
+            <td class="px-5 py-3 font-mono text-green-400">+1/√2</td>
+            <td class="px-5 py-3 font-mono text-red-400">−1/√2</td>
+            <td class="px-5 py-3 text-gray-400">IV (+I, −Q)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rounded-xl p-4" style="background:rgba(56,139,253,0.06);border:1px solid rgba(56,139,253,0.15);">
+      <p class="text-sm text-gray-400">
+        <span class="font-semibold" style="color:#79c0ff;">Gray Coding:</span>
+        Adjacent symbols differ by only <strong class="text-white">one bit</strong>.
+        This minimises bit errors when the received symbol lands in a neighbouring phase region,
+        because a single phase detection error causes only one bit error rather than two.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── §4 Block Diagram ── -->
+  <section class="card p-8 space-y-5">
+    <div class="flex items-center gap-3">
+      <span class="sec-num">4</span>
+      <h2 class="text-xl font-bold text-white">Block Diagram</h2>
+    </div>
+
+    <!-- Transmitter -->
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-widest mb-3" style="color:#3fb950;">
+        &#9658; Transmitter
+      </p>
+      <div class="overflow-x-auto pb-2">
+        <div class="flex items-center gap-1 flex-nowrap min-w-max">
+          <div class="block-node">Bit Source<br /><span class="text-gray-400 font-normal text-xs">Serial bits</span></div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="block-node">S/P<br /><span class="text-gray-400 font-normal text-xs">Convert</span></div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="flex flex-col gap-2">
+            <div class="block-node" style="background:rgba(0,255,136,0.08);border-color:rgba(0,255,136,0.3);color:#00ff88;">I(t) NRZ<br /><span class="text-gray-400 font-normal text-xs">odd bits</span></div>
+            <div class="block-node" style="background:rgba(255,184,0,0.08);border-color:rgba(255,184,0,0.3);color:#ffb800;">Q(t) NRZ<br /><span class="text-gray-400 font-normal text-xs">even bits</span></div>
+          </div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="flex flex-col gap-2">
+            <div class="block-node" style="background:rgba(96,165,250,0.08);border-color:rgba(96,165,250,0.3);color:#60a5fa;">× cos(2πf<sub>c</sub>t)</div>
+            <div class="block-node" style="background:rgba(244,114,182,0.08);border-color:rgba(244,114,182,0.3);color:#f472b6;">× −sin(2πf<sub>c</sub>t)</div>
+          </div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="block-node" style="background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.3);color:#a78bfa;">Adder<br /><span class="text-gray-400 font-normal text-xs">I + Q</span></div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="block-node" style="background:rgba(248,81,73,0.08);border-color:rgba(248,81,73,0.3);color:#ff7b72;">Bandpass<br />Filter</div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="block-node">QPSK<br />Signal s(t)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Channel -->
+    <div class="rounded-xl p-4 text-sm text-center" style="background:rgba(248,81,73,0.06);border:1px dashed rgba(248,81,73,0.25);">
+      <span style="color:#ff7b72;font-weight:600;">&#8595; AWGN Channel &nbsp;|&nbsp; r(t) = s(t) + n(t) &#8595;</span>
+    </div>
+
+    <!-- Receiver -->
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-widest mb-3" style="color:#f85149;">
+        &#9658; Receiver (Coherent Detection)
+      </p>
+      <div class="overflow-x-auto pb-2">
+        <div class="flex items-center gap-1 flex-nowrap min-w-max">
+          <div class="block-node">r(t)<br /><span class="text-gray-400 font-normal text-xs">Received</span></div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="flex flex-col gap-2">
+            <div class="block-node" style="background:rgba(96,165,250,0.08);border-color:rgba(96,165,250,0.3);color:#60a5fa;">× cos(2πf<sub>c</sub>t)</div>
+            <div class="block-node" style="background:rgba(244,114,182,0.08);border-color:rgba(244,114,182,0.3);color:#f472b6;">× −sin(2πf<sub>c</sub>t)</div>
+          </div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="flex flex-col gap-2">
+            <div class="block-node" style="background:rgba(0,255,136,0.08);border-color:rgba(0,255,136,0.3);color:#00ff88;">Correlator<br /><span class="text-gray-400 font-normal text-xs">∫ dt  →  z<sub>I</sub></span></div>
+            <div class="block-node" style="background:rgba(255,184,0,0.08);border-color:rgba(255,184,0,0.3);color:#ffb800;">Correlator<br /><span class="text-gray-400 font-normal text-xs">∫ dt  →  z<sub>Q</sub></span></div>
+          </div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="flex flex-col gap-2">
+            <div class="block-node">Threshold<br />Detector</div>
+            <div class="block-node">Threshold<br />Detector</div>
+          </div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="block-node">P/S<br /><span class="text-gray-400 font-normal text-xs">Convert</span></div>
+          <span class="block-arrow">&#8594;</span>
+          <div class="block-node">Recovered<br />Bits</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── §5 Advantages ── -->
+  <section class="card p-8 space-y-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="sec-num" style="background:rgba(63,185,80,0.18);color:#3fb950;">5</span>
+        <h2 class="text-xl font-bold text-white">Advantages</h2>
+      </div>
+      <span class="tag" style="background:rgba(63,185,80,0.12);color:#3fb950;border:1px solid rgba(63,185,80,0.3);">Strengths</span>
+    </div>
+    <ul class="space-y-2.5 text-gray-300 text-sm">
+      <li class="pro-item leading-relaxed"><strong class="text-white">High Spectral Efficiency:</strong> Transmits 2 bits per symbol, achieving twice the data rate of BPSK within the same bandwidth.</li>
+      <li class="pro-item leading-relaxed"><strong class="text-white">Constant Envelope:</strong> The signal amplitude remains constant, allowing the use of non-linear (efficient) power amplifiers without distortion.</li>
+      <li class="pro-item leading-relaxed"><strong class="text-white">Good Noise Immunity:</strong> With four well-separated phase states (90° apart), QPSK offers the same BER performance as BPSK at the same E<sub>b</sub>/N<sub>0</sub>.</li>
+      <li class="pro-item leading-relaxed"><strong class="text-white">Gray Coding Benefit:</strong> Adjacent symbols differ by only one bit, so a single phase error results in at most one bit error.</li>
+      <li class="pro-item leading-relaxed"><strong class="text-white">Widely Standardised:</strong> Supported natively in LTE, DVB-S2, Wi-Fi, and most modern communication standards.</li>
+      <li class="pro-item leading-relaxed"><strong class="text-white">Balanced I/Q Structure:</strong> The orthogonal I and Q channels can be processed independently, simplifying DSP implementation.</li>
+    </ul>
+  </section>
+
+  <!-- ── §6 Disadvantages ── -->
+  <section class="card p-8 space-y-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="sec-num" style="background:rgba(248,81,73,0.18);color:#f85149;">6</span>
+        <h2 class="text-xl font-bold text-white">Disadvantages</h2>
+      </div>
+      <span class="tag" style="background:rgba(248,81,73,0.12);color:#f85149;border:1px solid rgba(248,81,73,0.3);">Limitations</span>
+    </div>
+    <ul class="space-y-2.5 text-gray-300 text-sm">
+      <li class="con-item leading-relaxed"><strong class="text-white">Coherent Detection Required:</strong> Demodulation requires accurate carrier phase synchronisation. Phase ambiguity can cause catastrophic errors if the receiver locks to the wrong phase.</li>
+      <li class="con-item leading-relaxed"><strong class="text-white">More Complex Receiver:</strong> Compared to FSK, the receiver requires precise local oscillator synchronisation, making hardware more complex and costly.</li>
+      <li class="con-item leading-relaxed"><strong class="text-white">Susceptible to Phase Noise:</strong> Phase noise from oscillators directly degrades symbol detection, particularly at higher modulation orders.</li>
+      <li class="con-item leading-relaxed"><strong class="text-white">Lower Data Rate vs Higher-Order QAM:</strong> For applications requiring very high throughput, 16-QAM or 64-QAM may be preferred, though they require higher SNR.</li>
+      <li class="con-item leading-relaxed"><strong class="text-white">Signal Envelope Transitions:</strong> In non-filtered QPSK, symbol transitions can cause amplitude fluctuations that stress power amplifiers.</li>
+    </ul>
+  </section>
+
+  <!-- ── §7 Applications ── -->
+  <section class="card p-8 space-y-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="sec-num" style="background:rgba(210,168,255,0.18);color:#d2a8ff;">7</span>
+        <h2 class="text-xl font-bold text-white">Applications</h2>
+      </div>
+      <span class="tag" style="background:rgba(210,168,255,0.12);color:#d2a8ff;border:1px solid rgba(210,168,255,0.3);">Real-World Use</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="rounded-xl p-4 space-y-1" style="background:rgba(210,168,255,0.05);border:1px solid rgba(210,168,255,0.15);">
+        <p class="text-xs font-semibold uppercase tracking-widest" style="color:#d2a8ff;">Satellite Communications</p>
+        <p class="text-sm text-gray-400">DVB-S, DVB-S2, GPS, INTELSAT — QPSK is the dominant modulation for satellite downlinks due to its power efficiency.</p>
+      </div>
+      <div class="rounded-xl p-4 space-y-1" style="background:rgba(210,168,255,0.05);border:1px solid rgba(210,168,255,0.15);">
+        <p class="text-xs font-semibold uppercase tracking-widest" style="color:#d2a8ff;">Cellular Networks</p>
+        <p class="text-sm text-gray-400">Used in UMTS (3G), LTE (4G), and as a fallback modulation in 5G NR for control channels with poor SNR.</p>
+      </div>
+      <div class="rounded-xl p-4 space-y-1" style="background:rgba(210,168,255,0.05);border:1px solid rgba(210,168,255,0.15);">
+        <p class="text-xs font-semibold uppercase tracking-widest" style="color:#d2a8ff;">Wi-Fi (IEEE 802.11)</p>
+        <p class="text-sm text-gray-400">Used in 802.11a/b/g/n/ac at low to medium SNR conditions to maintain link reliability.</p>
+      </div>
+      <div class="rounded-xl p-4 space-y-1" style="background:rgba(210,168,255,0.05);border:1px solid rgba(210,168,255,0.15);">
+        <p class="text-xs font-semibold uppercase tracking-widest" style="color:#d2a8ff;">Cable &amp; Broadband</p>
+        <p class="text-sm text-gray-400">DOCSIS cable standards and ADSL uplink channels use QPSK for robust upstream transmission.</p>
+      </div>
+      <div class="rounded-xl p-4 space-y-1" style="background:rgba(210,168,255,0.05);border:1px solid rgba(210,168,255,0.15);">
+        <p class="text-xs font-semibold uppercase tracking-widest" style="color:#d2a8ff;">Deep Space</p>
+        <p class="text-sm text-gray-400">NASA missions use QPSK for telemetry due to its excellent BER performance in high-noise, power-limited environments.</p>
+      </div>
+      <div class="rounded-xl p-4 space-y-1" style="background:rgba(210,168,255,0.05);border:1px solid rgba(210,168,255,0.15);">
+        <p class="text-xs font-semibold uppercase tracking-widest" style="color:#d2a8ff;">Digital Television</p>
+        <p class="text-sm text-gray-400">DVB-T (terrestrial), DVB-C (cable) systems use QPSK as a robust option for broadcast transmissions.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── §8 Comparison ── -->
+  <section class="card p-8 space-y-4">
+    <div class="flex items-center gap-3">
+      <span class="sec-num" style="background:rgba(245,158,11,0.18);color:#f59e0b;">8</span>
+      <h2 class="text-xl font-bold text-white">QPSK vs Other Modulation Schemes</h2>
+    </div>
+    <div class="overflow-x-auto rounded-xl" style="border:1px solid #30363d;">
+      <table class="w-full text-sm">
+        <thead>
+          <tr style="background:#0d1117;border-bottom:1px solid #30363d;">
+            <th class="px-4 py-3 text-left font-semibold text-gray-400">Scheme</th>
+            <th class="px-4 py-3 text-left font-semibold text-gray-400">Bits/Symbol</th>
+            <th class="px-4 py-3 text-left font-semibold text-gray-400">States</th>
+            <th class="px-4 py-3 text-left font-semibold text-gray-400">SNR Required</th>
+            <th class="px-4 py-3 text-left font-semibold text-gray-400">Spectral Eff.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #21262d;">
+            <td class="px-4 py-3 font-semibold text-gray-300">BPSK</td>
+            <td class="px-4 py-3 font-mono text-gray-400">1</td>
+            <td class="px-4 py-3 font-mono text-gray-400">2</td>
+            <td class="px-4 py-3 text-gray-400">Low</td>
+            <td class="px-4 py-3 text-gray-400">1× (baseline)</td>
+          </tr>
+          <tr style="border-bottom:1px solid #21262d;background:rgba(56,139,253,0.04);">
+            <td class="px-4 py-3 font-semibold" style="color:#79c0ff;">QPSK &#10003;</td>
+            <td class="px-4 py-3 font-mono" style="color:#3fb950;font-weight:700;">2</td>
+            <td class="px-4 py-3 font-mono" style="color:#3fb950;font-weight:700;">4</td>
+            <td class="px-4 py-3 text-gray-400">Medium</td>
+            <td class="px-4 py-3" style="color:#3fb950;font-weight:600;">2×</td>
+          </tr>
+          <tr style="border-bottom:1px solid #21262d;">
+            <td class="px-4 py-3 font-semibold text-gray-300">8-PSK</td>
+            <td class="px-4 py-3 font-mono text-gray-400">3</td>
+            <td class="px-4 py-3 font-mono text-gray-400">8</td>
+            <td class="px-4 py-3 text-gray-400">Higher</td>
+            <td class="px-4 py-3 text-gray-400">3×</td>
+          </tr>
+          <tr>
+            <td class="px-4 py-3 font-semibold text-gray-300">16-QAM</td>
+            <td class="px-4 py-3 font-mono text-gray-400">4</td>
+            <td class="px-4 py-3 font-mono text-gray-400">16</td>
+            <td class="px-4 py-3 text-gray-400">High</td>
+            <td class="px-4 py-3 text-gray-400">4×</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── Launch button ── -->
+  <div class="text-center py-4">
+    <p class="text-sm text-gray-500 mb-4">Ready to observe QPSK signals in the time and frequency domain?</p>
+    <a href="qpsk-simulator.html"
+       class="inline-flex items-center gap-3 font-bold py-4 px-10 rounded-xl shadow-lg transition-all duration-200 text-white text-base"
+       style="background:#238636;border:1px solid rgba(240,246,252,0.1);"
+       onmouseover="this.style.background='#2ea043'"
+       onmouseout="this.style.background='#238636'">
+      Launch Simulation
+      <span style="font-size:1.1rem;">&#8594;</span>
+    </a>
+    <div class="mt-3 flex justify-center gap-6">
+      <a href="qpsk-quiz.html" class="text-sm" style="color:#79c0ff;text-decoration:none;"
+         onmouseover="this.style.textDecoration='underline'"
+         onmouseout="this.style.textDecoration='none'">
+        Take the Quiz &#8594;
+      </a>
+    </div>
+  </div>
+
+</div><!-- /main -->
+</body>
+</html>

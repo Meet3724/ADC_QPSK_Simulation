@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QPSK Simulation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; flex-direction: column; color: #fff; }
+
+  /* ── Nav ── */
+  .nav-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #8b949e;
+    text-decoration: none;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav-link:hover { color: #f0f6fc; background: rgba(177,186,196,0.08); }
+  .nav-link.active { color: #f0f6fc; background: rgba(177,186,196,0.1); }
+
+.gradient-bg { background: linear-gradient(180deg, #0b0f19 0%, #111827 100%); min-height: 100vh; }
+.card { background: rgba(0,0,0,0.30); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px); }
+.step-badge {
+  display: inline-block; font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 0.15rem 0.5rem; border-radius: 9999px;
+  background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); margin-bottom: 0.4rem;
+}
+input[type=range] { cursor: pointer; accent-color: #a855f7; }
+button { transition: background-color 0.18s, opacity 0.18s, transform 0.1s; }
+button:not(:disabled):active { transform: scale(0.98); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.js-plotly-plot .plotly .modebar { display: none !important; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.fade-up { animation: fadeUp 0.35s ease forwards; }
+.err-box {
+  display: none; margin-top: 8px; padding: 8px 12px;
+  background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3);
+  border-radius: 6px; font-size: 0.75rem; color: #fca5a5;
+}
+</style>
+</head>
+
+<body class="gradient-bg text-white min-h-screen flex flex-col">
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav style="background:#161b22;border-bottom:1px solid #30363d;" class="sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <div class="flex items-center space-x-3">
+        <span class="text-2xl">&#128225;</span>
+        <span class="font-bold text-lg tracking-tight text-white">QPSK Simulation</span>
+        
+      </div>
+      <div class="flex space-x-1">
+        <a href="qpsk-theory.html"    class="nav-link">Theory</a>
+        <a href="qpsk-simulator.html" class="nav-link active">Simulation</a>
+        <a href="qpsk-quiz.html"      class="nav-link">Quiz</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-6 py-8 flex-grow w-full">
+
+  <!-- HOW-TO BANNER -->
+  <div class="card rounded-xl p-6 mb-8">
+    <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+      <span>&#128218;</span> How to use the Simulation
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <div class="bg-black/30 p-4 rounded-lg border border-white/5">
+        <span class="step-badge">Step 1</span>
+        <h3 class="font-semibold text-blue-300 mb-1 text-sm">Bit Sequence</h3>
+        <p class="text-xs text-gray-400">Enter an <strong>even-length</strong> string of 0s and 1s (max 32 bits). QPSK maps every two bits to one symbol.</p>
+      </div>
+      <div class="bg-black/30 p-4 rounded-lg border border-white/5">
+        <span class="step-badge">Step 2</span>
+        <h3 class="font-semibold text-purple-300 mb-1 text-sm">Set Carrier</h3>
+        <p class="text-xs text-gray-400">Enter the <strong>carrier frequency f<sub>c</sub></strong> (Hz) and <strong>bit duration T<sub>b</sub></strong> (s).</p>
+      </div>
+      <div class="bg-black/30 p-4 rounded-lg border border-white/5">
+        <span class="step-badge">Step 3</span>
+        <h3 class="font-semibold text-green-300 mb-1 text-sm">Tune Amplitude</h3>
+        <p class="text-xs text-gray-400">Set <strong>Amplitude A</strong> and choose <strong>Gray</strong> or <strong>Binary</strong> symbol mapping.</p>
+      </div>
+      <div class="bg-black/30 p-4 rounded-lg border border-white/5">
+        <span class="step-badge">Step 4</span>
+        <h3 class="font-semibold text-yellow-300 mb-1 text-sm">Add Noise</h3>
+        <p class="text-xs text-gray-400">Drag the <strong>Noise slider</strong> to inject AWGN and observe BER and constellation scatter.</p>
+      </div>
+      <div class="bg-black/30 p-4 rounded-lg border border-white/5">
+        <span class="step-badge">Step 5</span>
+        <h3 class="font-semibold text-pink-300 mb-1 text-sm">Run &amp; Analyse</h3>
+        <p class="text-xs text-gray-400">Press <strong class="text-green-400">Run Simulation</strong> to render all seven signal graphs including the carrier waveforms and BER results.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+    <!-- LEFT PANEL -->
+    <div class="lg:col-span-1 space-y-5">
+
+      <div class="card rounded-xl p-4">
+        <h3 class="font-semibold mb-3 flex items-center gap-2">
+          <span>&#128290;</span> Signal Parameters
+        </h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm text-gray-300 mb-1">Bit Sequence</label>
+            <input id="inp-bits" type="text" maxlength="32" placeholder="e.g. 11001010"
+              class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white font-mono
+                     placeholder-gray-600 outline-none focus:border-purple-400 transition-colors" />
+            <p class="text-xs text-gray-500 mt-1">Even length &middot; binary only &middot; max 32 bits</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-sm text-gray-300 mb-1">
+                Carrier Freq. (f<sub>c</sub>)
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="inp-fc" type="number" min="1" max="20" step="0.5" placeholder="e.g. 2"
+                  class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white font-mono
+                         outline-none focus:border-blue-400 transition-colors" />
+                <span class="shrink-0 text-xs font-semibold font-mono px-2 py-1.5 rounded-md"
+                      style="background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.3);">Hz</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-300 mb-1">
+                Bit Duration (T<sub>b</sub>)
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="inp-tb" type="number" min="0.1" max="2" step="0.1" placeholder="e.g. 0.5"
+                  class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white font-mono
+                         outline-none focus:border-yellow-400 transition-colors" />
+                <span class="shrink-0 text-xs font-semibold font-mono px-2 py-1.5 rounded-md"
+                      style="background:rgba(234,179,8,0.15);color:#fde68a;border:1px solid rgba(234,179,8,0.3);">s</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-sm text-gray-300 mb-1">
+                Amplitude (A)
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="inp-amp" type="number" min="0.5" max="3" step="0.1" placeholder="e.g. 1"
+                  class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white font-mono
+                         outline-none focus:border-green-400 transition-colors" />
+                <span class="shrink-0 text-xs font-semibold font-mono px-2 py-1.5 rounded-md"
+                      style="background:rgba(34,197,94,0.15);color:#86efac;border:1px solid rgba(34,197,94,0.3);">V</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm text-gray-300 mb-1">Mapping Scheme</label>
+              <select id="inp-mapping"
+                class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white font-mono
+                       outline-none focus:border-pink-400 transition-colors cursor-pointer">
+                <option value="gray">Gray Code</option>
+                <option value="binary">Binary</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <h3 class="font-semibold mb-3 flex items-center gap-2">
+          <span>&#128246;</span> Noise Channel (AWGN)
+        </h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-sm text-gray-300 mb-1 flex items-center justify-between">
+              <span>Noise Level &#963;</span>
+              <span class="text-xs font-semibold font-mono px-2 py-0.5 rounded-md"
+                    style="background:rgba(168,85,247,0.15);color:#d8b4fe;border:1px solid rgba(168,85,247,0.3);">std dev</span>
+            </label>
+            <input type="range" id="inp-noise" min="0" max="1" step="0.01" value="0"
+                   class="w-full" oninput="updateNoiseDisplay(this.value)" />
+            <div class="flex items-center justify-between mt-1">
+              <p class="text-xs text-gray-400">Value: <span id="noise-val" class="text-purple-300 font-mono font-semibold">0.00</span></p>
+              <p class="text-xs text-gray-500">Range: 0.00 &ndash; 1.00</p>
+            </div>
+          </div>
+          <div class="h-1.5 rounded-full bg-black/40 border border-white/5 overflow-hidden">
+            <div id="noise-bar" class="h-full rounded-full transition-all duration-200" style="width:0%;background:#22c55e;"></div>
+          </div>
+          <p class="text-xs text-gray-500">AWGN injected before coherent demodulation.</p>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <h3 class="font-semibold mb-3 flex items-center gap-2">
+          <span>&#127918;</span> Controls
+        </h3>
+        <div class="space-y-3">
+          <button id="btn-run" onclick="runSimulation()"
+            class="w-full bg-green-600 hover:bg-green-700 text-white py-2.5 px-4 rounded-lg font-semibold shadow-lg flex items-center justify-center gap-2">
+            &#9654; Run Simulation
+          </button>
+          <button id="btn-reset" onclick="resetSimulation()"
+            class="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 rounded-lg font-semibold shadow-lg flex items-center justify-center gap-2">
+            &#8635; Reset
+          </button>
+        </div>
+        <div id="err-box" class="err-box"></div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <h3 class="font-semibold mb-3 flex items-center gap-2">
+          <span>&#128506;</span> Symbol Map
+        </h3>
+        <div id="symbol-map-body" class="space-y-1.5 text-xs font-mono"></div>
+      </div>
+
+      <div id="sim-info" class="card rounded-xl p-4 hidden">
+        <h3 class="font-semibold mb-3 flex items-center gap-2">
+          <span>&#128202;</span> Signal Info
+        </h3>
+        <div id="info-content" class="space-y-1.5 text-xs font-mono"></div>
+      </div>
+
+      <div id="ber-panel" class="card rounded-xl p-4 hidden">
+        <h3 class="font-semibold mb-3 flex items-center gap-2">
+          <span>&#127919;</span> Demodulation Results
+        </h3>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between items-center border-b border-white/5 pb-1.5">
+            <span class="text-gray-400">Bit Error Rate</span>
+            <span id="ber-val" class="font-mono text-green-400">--</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-white/5 pb-1.5">
+            <span class="text-gray-400">Bits Correct</span>
+            <span id="ber-correct" class="font-mono text-cyan-400">--</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-white/5 pb-1.5">
+            <span class="text-gray-400">Bit Errors</span>
+            <span id="ber-errors" class="font-mono text-red-400">--</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-gray-400">Recovered Bits</span>
+            <span id="ber-recovered" class="font-mono text-yellow-300 tracking-widest text-xs">--</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="lg:col-span-3 space-y-5">
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="card rounded-lg p-4 text-center">
+          <p class="text-xs text-gray-300 uppercase tracking-wider mb-1">Bit Stream</p>
+          <p id="stat-bits" class="text-lg font-bold text-blue-400 font-mono tracking-widest">--</p>
+        </div>
+        <div class="card rounded-lg p-4 text-center">
+          <p class="text-xs text-gray-300 uppercase tracking-wider mb-1">Symbol Rate</p>
+          <p id="stat-sr" class="text-2xl font-bold text-green-400">--</p>
+        </div>
+        <div class="card rounded-lg p-4 text-center">
+          <p class="text-xs text-gray-300 uppercase tracking-wider mb-1">Symbols</p>
+          <p id="stat-sym" class="text-2xl font-bold text-yellow-400">--</p>
+        </div>
+        <div class="card rounded-lg p-4 text-center">
+          <p class="text-xs text-gray-300 uppercase tracking-wider mb-1">Status</p>
+          <p id="stat-status" class="text-lg font-medium text-gray-300">Ready</p>
+        </div>
+      </div>
+
+      <div id="charts-placeholder" class="card rounded-xl p-10 flex flex-col items-center justify-center gap-4 text-center" style="min-height:340px">
+        <div class="text-5xl opacity-30">&#128225;</div>
+        <p class="text-gray-400 text-sm font-medium uppercase tracking-widest">Awaiting Simulation</p>
+        <p class="text-gray-500 text-xs max-w-xs">Configure the parameters on the left, then press
+          <strong class="text-green-400">Run Simulation</strong> to generate all seven signal graphs.</p>
+      </div>
+
+      <div id="charts-output" class="hidden space-y-5">
+
+        <div class="card rounded-xl p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2 text-blue-300">
+            &#11835; Binary Input Signal
+          </h3>
+          <div id="chart-binary"></div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2">
+            <span>〰️</span> Carrier Signals
+            <span class="font-mono text-xs text-gray-400 ml-1">cos(2&pi;f<sub>c</sub>t) &amp; sin(2&pi;f<sub>c</sub>t)</span>
+            <span class="ml-auto flex gap-4 text-xs font-normal font-mono">
+              <span class="flex items-center gap-1.5">
+                <span class="inline-block w-4 h-0.5 rounded" style="background:#60a5fa;"></span>I carrier
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="inline-block w-4 h-0.5 rounded" style="background:#f472b6;"></span>Q carrier
+              </span>
+            </span>
+          </h3>
+          <div id="chart-carrier"></div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2">
+            <span class="text-green-300">&#11835;</span>
+            In-Phase Baseband <span class="font-mono text-green-300 ml-1">I(t)</span>
+          </h3>
+          <div id="chart-i"></div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2">
+            <span class="text-yellow-300">&#11835;</span>
+            Quadrature Baseband <span class="font-mono text-yellow-300 ml-1">Q(t)</span>
+          </h3>
+          <div id="chart-q"></div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2 text-purple-300">
+            &#128225; QPSK Modulated Signal
+            <span class="font-mono text-xs text-gray-400 ml-2">s(t) = I(t)cos(2&pi;f<sub>c</sub>t) &minus; Q(t)sin(2&pi;f<sub>c</sub>t)</span>
+          </h3>
+          <div id="chart-qpsk"></div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2">
+            <span>&#128308;</span> Constellation Diagram
+            <span class="ml-auto flex gap-4 text-xs font-normal font-mono">
+              <span class="flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#00ff88"></span>Tx Symbols
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:rgba(255,68,102,0.8)"></span>Received
+              </span>
+            </span>
+          </h3>
+          <div id="chart-const"></div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+          <h3 class="font-semibold mb-3 flex items-center gap-2">
+            <span>&#128229;</span> Demodulated Binary Signal
+            <span id="demod-badge" class="hidden ml-auto text-xs font-normal px-2 py-0.5 rounded-full"></span>
+          </h3>
+          <div id="chart-demod"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   QPSK Virtual Lab - Simulation Engine
+   Written in ES5-compatible style to maximise browser compat.
+   NO 'use strict'. NO unicode escape sequences in strings.
+   ============================================================ */
+
+var SAMPLES_PER_BIT = 200;
+
+var GRAY_MAP = {
+  '00': Math.PI / 4,
+  '01': 3 * Math.PI / 4,
+  '11': 5 * Math.PI / 4,
+  '10': 7 * Math.PI / 4
+};
+
+var BINARY_MAP = {
+  '00': Math.PI / 4,
+  '01': 3 * Math.PI / 4,
+  '10': 5 * Math.PI / 4,
+  '11': 7 * Math.PI / 4
+};
+
+/* Keyed by numeric value of the phase constant */
+var PHASE_HTML = {};
+PHASE_HTML[(Math.PI / 4).toString()]         = '&pi;/4';
+PHASE_HTML[(3 * Math.PI / 4).toString()]     = '3&pi;/4';
+PHASE_HTML[(5 * Math.PI / 4).toString()]     = '5&pi;/4';
+PHASE_HTML[(7 * Math.PI / 4).toString()]     = '7&pi;/4';
+
+var BASE_LAYOUT = {
+  paper_bgcolor: 'rgba(0,0,0,0)',
+  plot_bgcolor:  'rgba(0,0,0,0.35)',
+  font: { family: 'Inter, sans-serif', size: 11, color: 'rgba(255,255,255,0.45)' },
+  margin: { t: 14, b: 38, l: 52, r: 16 },
+  xaxis: {
+    gridcolor: 'rgba(255,255,255,0.06)', zerolinecolor: 'rgba(255,255,255,0.12)',
+    tickcolor: 'rgba(255,255,255,0.15)', linecolor: 'rgba(255,255,255,0.08)',
+    tickfont: { size: 10.5, color: 'rgba(255,255,255,0.4)' },
+    title: { text: 'Time (s)', font: { size: 10.5, color: 'rgba(255,255,255,0.3)' }, standoff: 6 }
+  },
+  yaxis: {
+    gridcolor: 'rgba(255,255,255,0.06)', zerolinecolor: 'rgba(255,255,255,0.12)',
+    tickcolor: 'rgba(255,255,255,0.15)', linecolor: 'rgba(255,255,255,0.08)',
+    tickfont: { size: 10.5, color: 'rgba(255,255,255,0.4)' }
+  },
+  legend: {
+    bgcolor: 'rgba(0,0,0,0)', borderwidth: 0,
+    font: { size: 10, color: 'rgba(255,255,255,0.55)' },
+    orientation: 'h', x: 0, y: 1.1
+  },
+  hovermode: 'x unified',
+  hoverlabel: {
+    bgcolor: 'rgba(5,8,18,0.97)', bordercolor: 'rgba(255,255,255,0.15)',
+    font: { family: 'Inter, sans-serif', size: 11, color: '#fff' }
+  }
+};
+
+var PLOTLY_CFG = { responsive: true, displayModeBar: false };
+
+/* Helper: shallow-merge override into BASE_LAYOUT */
+function makeLayout(ov) {
+  var out = {};
+  var k;
+  for (k in BASE_LAYOUT) out[k] = BASE_LAYOUT[k];
+  if (!ov) return out;
+  for (k in ov) {
+    if (k === 'xaxis') {
+      out.xaxis = {};
+      for (var a in BASE_LAYOUT.xaxis) out.xaxis[a] = BASE_LAYOUT.xaxis[a];
+      for (var b in ov.xaxis) out.xaxis[b] = ov.xaxis[b];
+    } else if (k === 'yaxis') {
+      out.yaxis = {};
+      for (var c in BASE_LAYOUT.yaxis) out.yaxis[c] = BASE_LAYOUT.yaxis[c];
+      for (var d in ov.yaxis) out.yaxis[d] = ov.yaxis[d];
+    } else {
+      out[k] = ov[k];
+    }
+  }
+  return out;
+}
+
+/* ---------- NOISE SLIDER ---------- */
+function updateNoiseDisplay(val) {
+  var v = parseFloat(val);
+  document.getElementById('noise-val').textContent = v.toFixed(2);
+  var bar = document.getElementById('noise-bar');
+  bar.style.width = (v * 100) + '%';
+  bar.style.background = v < 0.33 ? '#22c55e' : v < 0.66 ? '#eab308' : '#ef4444';
+}
+
+/* ---------- SYMBOL MAP CARD ---------- */
+function renderSymbolMap(scheme) {
+  var map = scheme === 'gray' ? GRAY_MAP : BINARY_MAP;
+  var quad = {};
+  quad[(Math.PI/4).toString()]       = '(+I,+Q)';
+  quad[(3*Math.PI/4).toString()]     = '(-I,+Q)';
+  quad[(5*Math.PI/4).toString()]     = '(-I,-Q)';
+  quad[(7*Math.PI/4).toString()]     = '(+I,-Q)';
+  var colors = {};
+  colors[(Math.PI/4).toString()]     = '#93c5fd';
+  colors[(3*Math.PI/4).toString()]   = '#c4b5fd';
+  colors[(5*Math.PI/4).toString()]   = '#fca5a5';
+  colors[(7*Math.PI/4).toString()]   = '#fde68a';
+
+  var html = '';
+  var keys = Object.keys(map);
+  for (var i = 0; i < keys.length; i++) {
+    var bits  = keys[i];
+    var phase = map[bits];
+    var pk    = phase.toString();
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:6px;margin-bottom:6px;">' +
+      '<span style="color:#67e8f9;font-weight:bold;letter-spacing:2px;">' + bits + '</span>' +
+      '<span style="color:#6b7280;margin:0 4px;">-&gt;</span>' +
+      '<span style="color:' + colors[pk] + ';">' + PHASE_HTML[pk] + '</span>' +
+      '<span style="color:#6b7280;font-size:10px;margin-left:4px;">' + quad[pk] + '</span>' +
+      '</div>';
+  }
+  document.getElementById('symbol-map-body').innerHTML = html;
+}
+
+/* ---------- VALIDATION ---------- */
+function validateInputs(bits, fc, Tb, amp) {
+  if (!bits || bits.length === 0)    return 'Bit sequence cannot be empty.';
+  if (!/^[01]+$/.test(bits))         return 'Only 0s and 1s are allowed.';
+  if (bits.length < 2)               return 'Minimum 2 bits required.';
+  if (bits.length % 2 !== 0)         return 'Length must be even (QPSK uses bit pairs).';
+  if (bits.length > 32)              return 'Maximum 32 bits supported.';
+  if (isNaN(fc)  || fc  <= 0)        return 'Carrier frequency fc must be > 0.';
+  if (isNaN(Tb)  || Tb  <= 0)        return 'Bit duration Tb must be > 0.';
+  if (isNaN(amp) || amp <= 0)        return 'Amplitude A must be > 0.';
+  return null;
+}
+
+/* ---------- MATH ---------- */
+function gaussRand(std) {
+  var u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function groupPairs(bits) {
+  var p = [];
+  for (var i = 0; i < bits.length; i += 2) p.push(bits.slice(i, i+2));
+  return p;
+}
+
+function getPhase(pair, scheme) {
+  return scheme === 'gray' ? GRAY_MAP[pair] : BINARY_MAP[pair];
+}
+
+function decide(I, Q, scheme) {
+  var ip = I >= 0, qp = Q >= 0;
+  if (scheme === 'gray') {
+    if ( ip &&  qp) return '00';
+    if (!ip &&  qp) return '01';
+    if (!ip && !qp) return '11';
+    return '10';
+  }
+  if ( ip &&  qp) return '00';
+  if (!ip &&  qp) return '01';
+  if (!ip && !qp) return '10';
+  return '11';
+}
+
+/* ---------- SIMULATION ENGINE ---------- */
+function simulate(bits, fc, Tb, amp, noise, mapping) {
+  var pairs      = groupPairs(bits);
+  var nSym       = pairs.length;
+  var Ts         = 2 * Tb;
+  var sps        = SAMPLES_PER_BIT * 2;   /* samples per symbol */
+  var N          = nSym * sps;
+  var dt         = Ts / sps;
+  var i, s, ph;
+
+  /* Per-symbol phase, I, Q */
+  var phases = [], iV = [], qV = [];
+  for (i = 0; i < pairs.length; i++) {
+    var p = getPhase(pairs[i], mapping);
+    phases.push(p);
+    iV.push(Math.cos(p));
+    qV.push(Math.sin(p));
+  }
+
+  var t      = new Float64Array(N);
+  var iSig   = new Float64Array(N);
+  var qSig   = new Float64Array(N);
+  var binSig = new Float64Array(N);
+  var sSig   = new Float64Array(N);
+  var rSig   = new Float64Array(N);
+  var cCos   = new Float64Array(N);   /* I-carrier: cos(2*pi*fc*t) */
+  var cSin   = new Float64Array(N);   /* Q-carrier: sin(2*pi*fc*t) */
+
+  for (i = 0; i < N; i++) t[i] = i * dt;
+
+  for (s = 0; s < nSym; s++) {
+    var s0 = s * sps;
+    for (i = s0; i < s0 + sps; i++) {
+      iSig[i] = iV[s] * amp;
+      qSig[i] = qV[s] * amp;
+    }
+  }
+
+  for (var b = 0; b < bits.length; b++) {
+    var b0 = b * SAMPLES_PER_BIT;
+    var bv = parseInt(bits[b], 10);
+    for (i = b0; i < b0 + SAMPLES_PER_BIT; i++) binSig[i] = bv;
+  }
+
+  for (i = 0; i < N; i++) {
+    ph = 2 * Math.PI * fc * t[i];
+    cCos[i] = amp * Math.cos(ph);
+    cSin[i] = amp * Math.sin(ph);
+    sSig[i] = iSig[i] * Math.cos(ph) - qSig[i] * Math.sin(ph);
+    rSig[i] = sSig[i] + (noise > 0 ? gaussRand(noise) : 0);
+  }
+
+  /* Coherent correlator */
+  var recPairs = [], nCI = [], nCQ = [];
+  for (s = 0; s < nSym; s++) {
+    var st = s * sps;
+    var zI = 0, zQ = 0;
+    for (i = st; i < st + sps; i++) {
+      ph = 2 * Math.PI * fc * t[i];
+      zI += rSig[i] *  Math.cos(ph) * dt;
+      zQ += rSig[i] * -Math.sin(ph) * dt;
+    }
+    var nf = (2 / Ts) / amp;
+    var dI = zI * nf, dQ = zQ * nf;
+    nCI.push(dI); nCQ.push(dQ);
+    recPairs.push(decide(dI, dQ, mapping));
+  }
+
+  var recBits = recPairs.join('');
+  var errs = 0;
+  for (i = 0; i < bits.length; i++) if (bits[i] !== recBits[i]) errs++;
+
+  /* Ideal points */
+  var mapRef = mapping === 'gray' ? GRAY_MAP : BINARY_MAP;
+  var ideal  = [];
+  var mk = Object.keys(mapRef);
+  for (i = 0; i < mk.length; i++) {
+    ideal.push({ label: mk[i], x: Math.cos(mapRef[mk[i]]), y: Math.sin(mapRef[mk[i]]) });
+  }
+
+  return {
+    t:       Array.from(t),
+    binSig:  Array.from(binSig),
+    iSig:    Array.from(iSig),
+    qSig:    Array.from(qSig),
+    sSig:    Array.from(sSig),
+    rSig:    Array.from(rSig),
+    cCos:    Array.from(cCos),
+    cSin:    Array.from(cSin),
+    pairs:   pairs, iV: iV, qV: qV,
+    recPairs: recPairs, recBits: recBits,
+    nCI: nCI, nCQ: nCQ,
+    errs: errs, ber: errs / bits.length,
+    ideal: ideal,
+    bits: bits, fc: fc, Tb: Tb, amp: amp,
+    noise: noise, mapping: mapping, nSym: nSym
+  };
+}
+
+/* ---------- CHART RENDERERS ---------- */
+function plotBinary(r) {
+  var tx = [], ty = [];
+  tx.push(r.t[0]); ty.push(r.binSig[0]);
+  for (var i = 1; i < r.t.length; i++) {
+    if (r.binSig[i] !== r.binSig[i-1]) {
+      tx.push(r.t[i], r.t[i]);
+      ty.push(r.binSig[i-1], r.binSig[i]);
+    }
+  }
+  tx.push(r.t[r.t.length-1]);
+  ty.push(r.binSig[r.binSig.length-1]);
+
+  var ann = [];
+  for (var b = 0; b < r.bits.length; b++) {
+    ann.push({
+      x: (b+0.5)*r.Tb, y: 1.3,
+      text: '<b>'+r.bits[b]+'</b>', showarrow: false,
+      font: { family: 'Inter', size: 13, color: r.bits[b]==='1' ? '#3B82F6' : '#F59E0B' },
+      xanchor: 'center', yanchor: 'bottom'
+    });
+  }
+
+  Plotly.newPlot('chart-binary', [{
+    x: tx, y: ty, type: 'scatter', mode: 'lines',
+    line: { color: '#00d4ff', width: 2.5 },
+    fill: 'tozeroy', fillcolor: 'rgba(0,212,255,0.07)', name: 'b(t)'
+  }], makeLayout({
+    height: 160, annotations: ann, showlegend: false,
+    margin: { t: 28, b: 38, l: 52, r: 16 },
+    xaxis: { range: [0, r.bits.length * r.Tb] },
+    yaxis: { range: [-0.25, 1.55], tickvals: [0,1], ticktext: ['0','1'],
+             title: { text: 'Bit', font: { size: 10.5, color: 'rgba(255,255,255,0.35)' }, standoff: 4 } }
+  }), PLOTLY_CFG);
+}
+
+function plotCarrier(r) {
+  /* Show exactly 4 complete carrier cycles regardless of fc/Tb */
+  var showDur = Math.min(4 / r.fc, r.t[r.t.length - 1]);
+  var maxIdx = 0;
+  while (maxIdx < r.t.length - 1 && r.t[maxIdx] < showDur) maxIdx++;
+  var tSl = r.t.slice(0, maxIdx);
+  var cCSl = r.cCos.slice(0, maxIdx);
+  var cSSl = r.cSin.slice(0, maxIdx);
+
+  Plotly.newPlot('chart-carrier', [
+    { x: tSl, y: cCSl, type: 'scatter', mode: 'lines',
+      line: { color: '#60a5fa', width: 2 },
+      name: 'cos(2pi*fc*t)  [I carrier]' },
+    { x: tSl, y: cSSl, type: 'scatter', mode: 'lines',
+      line: { color: '#f472b6', width: 2, dash: 'dot' },
+      name: 'sin(2pi*fc*t)  [Q carrier]' }
+  ], makeLayout({
+    height: 210, showlegend: true,
+    margin: { t: 20, b: 38, l: 52, r: 16 },
+    xaxis: { title: { text: 'Time (s)  --  first 4 carrier cycles', font: { size: 10.5, color: 'rgba(255,255,255,0.3)' }, standoff: 6 } },
+    yaxis: { title: { text: 'Amplitude', font: { size: 10.5, color: 'rgba(255,255,255,0.35)' }, standoff: 4 },
+             range: [-(r.amp * 1.35), r.amp * 1.35] }
+  }), PLOTLY_CFG);
+}
+
+function plotI(r) {
+  Plotly.newPlot('chart-i', [{
+    x: r.t, y: r.iSig, type: 'scatter', mode: 'lines',
+    line: { color: '#00ff88', width: 2.5, shape: 'hv' },
+    fill: 'tozeroy', fillcolor: 'rgba(0,255,136,0.06)', name: 'I(t)'
+  }], makeLayout({
+    height: 170,
+    yaxis: { title: { text: 'I(t)', font: { size: 10.5, color: 'rgba(255,255,255,0.35)' }, standoff: 4 } }
+  }), PLOTLY_CFG);
+}
+
+function plotQ(r) {
+  Plotly.newPlot('chart-q', [{
+    x: r.t, y: r.qSig, type: 'scatter', mode: 'lines',
+    line: { color: '#ffb800', width: 2.5, shape: 'hv' },
+    fill: 'tozeroy', fillcolor: 'rgba(255,184,0,0.06)', name: 'Q(t)'
+  }], makeLayout({
+    height: 170,
+    yaxis: { title: { text: 'Q(t)', font: { size: 10.5, color: 'rgba(255,255,255,0.35)' }, standoff: 4 } }
+  }), PLOTLY_CFG);
+}
+
+function plotQPSK(r) {
+  var traces = [{
+    x: r.t, y: r.sSig, type: 'scatter', mode: 'lines',
+    line: { color: '#a78bfa', width: r.noise > 0 ? 1.5 : 2 }, name: 's(t)'
+  }];
+  if (r.noise > 0) traces.push({
+    x: r.t, y: r.rSig, type: 'scatter', mode: 'lines',
+    line: { color: 'rgba(255,68,102,0.5)', width: 1 },
+    name: 'r(t)+AWGN', hoverinfo: 'skip'
+  });
+  Plotly.newPlot('chart-qpsk', traces, makeLayout({
+    height: 230, showlegend: r.noise > 0,
+    margin: { t: 20, b: 38, l: 52, r: 16 },
+    yaxis: { title: { text: 's(t)', font: { size: 10.5, color: 'rgba(255,255,255,0.35)' }, standoff: 4 } }
+  }), PLOTLY_CFG);
+}
+
+function plotConst(r) {
+  var traces = [];
+  if (r.noise > 0) traces.push({
+    x: r.nCI, y: r.nCQ, type: 'scatter', mode: 'markers', name: 'Received',
+    marker: { color: 'rgba(255,68,102,0.65)', size: 7 }
+  });
+  traces.push({
+    x: r.iV, y: r.qV, type: 'scatter', mode: 'markers+text', name: 'Tx',
+    text: r.pairs, textposition: 'top center',
+    textfont: { size: 11, color: '#00ff88', family: 'Inter' },
+    marker: { color: '#00ff88', size: 13, symbol: 'circle', line: { color: '#005533', width: 2 } }
+  });
+  traces.push({
+    x: r.ideal.map(function(p){ return p.x; }),
+    y: r.ideal.map(function(p){ return p.y; }),
+    type: 'scatter', mode: 'markers+text', name: 'Ideal',
+    text: r.ideal.map(function(p){ return p.label; }),
+    textposition: 'bottom right',
+    textfont: { size: 10, color: 'rgba(255,255,255,0.3)' },
+    marker: { color: 'rgba(0,0,0,0)', size: 22, symbol: 'circle-open',
+              line: { color: 'rgba(255,255,255,0.15)', width: 1.5 } },
+    hoverinfo: 'skip'
+  });
+  var th = [];
+  for (var k = 0; k <= 360; k++) th.push(k * Math.PI / 180);
+  traces.push({
+    x: th.map(function(a){ return Math.cos(a); }),
+    y: th.map(function(a){ return Math.sin(a); }),
+    type: 'scatter', mode: 'lines',
+    line: { color: 'rgba(255,255,255,0.08)', width: 1, dash: 'dot' },
+    hoverinfo: 'skip', showlegend: false, name: 'Unit Circle'
+  });
+  var ax = {
+    range: [-1.9, 1.9], zeroline: true, zerolinewidth: 1,
+    zerolinecolor: 'rgba(255,255,255,0.18)',
+    gridcolor: 'rgba(255,255,255,0.06)',
+    tickcolor: 'rgba(255,255,255,0.15)', linecolor: 'rgba(255,255,255,0.08)',
+    tickfont: { size: 10.5, color: 'rgba(255,255,255,0.4)' }
+  };
+  Plotly.newPlot('chart-const', traces, {
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0.35)',
+    font: { family: 'Inter, sans-serif', size: 11, color: 'rgba(255,255,255,0.45)' },
+    height: 380, margin: { t: 20, b: 48, l: 56, r: 20 },
+    xaxis: Object.assign({}, ax, { title: { text: 'In-Phase  I', font: { size: 11, color: 'rgba(255,255,255,0.35)' }, standoff: 6 }, fixedrange: true }),
+    yaxis: Object.assign({}, ax, { title: { text: 'Quadrature  Q', font: { size: 11, color: 'rgba(255,255,255,0.35)' }, standoff: 4 }, fixedrange: true }),
+    shapes: [
+      { type: 'line', x0: -1.9, y0: 0,   x1: 1.9, y1: 0,   line: { color: 'rgba(255,255,255,0.1)', dash: 'dot', width: 1 } },
+      { type: 'line', x0: 0,   y0: -1.9, x1: 0,   y1: 1.9, line: { color: 'rgba(255,255,255,0.1)', dash: 'dot', width: 1 } }
+    ],
+    showlegend: true, hovermode: 'closest',
+    hoverlabel: { bgcolor: 'rgba(5,8,18,0.97)', bordercolor: 'rgba(255,255,255,0.15)', font: { family: 'Inter', size: 11, color: '#fff' } },
+    legend: { bgcolor: 'rgba(0,0,0,0)', borderwidth: 0, font: { size: 10, color: 'rgba(255,255,255,0.55)' } }
+  }, PLOTLY_CFG);
+}
+
+function plotDemod(r) {
+  var tO = [], yO = [], tR = [], yR = [];
+  for (var b = 0; b < r.bits.length; b++) {
+    tO.push(b*r.Tb, (b+1)*r.Tb - 1e-9);
+    yO.push(+r.bits[b], +r.bits[b]);
+    tR.push(b*r.Tb, (b+1)*r.Tb - 1e-9);
+    yR.push(+r.recBits[b], +r.recBits[b]);
+  }
+  Plotly.newPlot('chart-demod', [
+    { x: tO, y: yO, type: 'scatter', mode: 'lines',
+      line: { color: 'rgba(255,255,255,0.2)', width: 1.5, dash: 'dot', shape: 'hv' },
+      name: 'Transmitted', hoverinfo: 'skip' },
+    { x: tR, y: yR, type: 'scatter', mode: 'lines',
+      line: { color: '#F59E0B', width: 2.5, shape: 'hv' },
+      fill: 'tozeroy', fillcolor: 'rgba(245,158,11,0.07)', name: 'Recovered' }
+  ], makeLayout({
+    height: 160, showlegend: true,
+    xaxis: { range: [0, r.bits.length * r.Tb] },
+    yaxis: { range: [-0.25, 1.55], tickvals: [0,1], ticktext: ['0','1'],
+             title: { text: 'Bit', font: { size: 10.5, color: 'rgba(255,255,255,0.35)' }, standoff: 4 } }
+  }), PLOTLY_CFG);
+}
+
+/* ---------- PANELS ---------- */
+function showInfo(r) {
+  var Ts = 2 * r.Tb;
+  var rows = [
+    ['Bits',         r.bits],
+    ['Bit Rate',     fmtRate(1/r.Tb) + ' bps'],
+    ['Symbol Rate',  fmtRate(1/Ts) + ' Bd'],
+    ['fc',           r.fc + ' Hz'],
+    ['Tb',           r.Tb + ' s'],
+    ['Symbols',      r.nSym],
+    ['Amplitude',    r.amp],
+    ['Mapping',      r.mapping === 'gray' ? 'Gray Code' : 'Binary'],
+    ['Noise sigma',  r.noise === 0 ? 'None' : r.noise.toFixed(2)]
+  ];
+  var html = '';
+  for (var i = 0; i < rows.length; i++) {
+    html += '<div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:5px;margin-bottom:5px;">' +
+      '<span style="color:#9ca3af;">' + rows[i][0] + '</span>' +
+      '<span style="color:#67e8f9;">' + rows[i][1] + '</span></div>';
+  }
+  document.getElementById('info-content').innerHTML = html;
+  document.getElementById('sim-info').classList.remove('hidden');
+}
+
+function showBER(r) {
+  var correct = r.bits.length - r.errs;
+  var el = document.getElementById('ber-val');
+  el.textContent = r.ber.toFixed(4);
+  el.className = 'font-mono ' + (r.errs === 0 ? 'text-green-400' : r.errs <= 1 ? 'text-yellow-400' : 'text-red-400');
+  document.getElementById('ber-correct').textContent   = correct + ' / ' + r.bits.length;
+  document.getElementById('ber-errors').textContent    = r.errs;
+  document.getElementById('ber-recovered').textContent = r.recBits;
+  document.getElementById('ber-panel').classList.remove('hidden');
+  var badge = document.getElementById('demod-badge');
+  badge.classList.remove('hidden');
+  if (r.errs === 0) {
+    badge.textContent = 'Perfect Recovery';
+    badge.className   = 'ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-green-600/30 text-green-300';
+  } else {
+    badge.textContent = r.errs + ' bit error' + (r.errs > 1 ? 's' : '');
+    badge.className   = 'ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-red-600/30 text-red-300';
+  }
+}
+
+function fmtRate(val) {
+  /* Smart formatter: avoids "0.0" for small rates */
+  if (val === 0) return '0';
+  if (val >= 100)  return val.toFixed(1);
+  if (val >= 10)   return val.toFixed(2);
+  if (val >= 1)    return val.toFixed(3);
+  if (val >= 0.01) return val.toFixed(4);
+  return val.toExponential(2);
+}
+
+function showStats(r) {
+  var Ts = 2 * r.Tb;
+  document.getElementById('stat-bits').textContent = r.bits;
+  document.getElementById('stat-sr').textContent   = fmtRate(1/Ts) + ' Bd';
+  document.getElementById('stat-sym').textContent  = r.nSym;
+  var st = document.getElementById('stat-status');
+  st.textContent = 'Completed';
+  st.className   = 'text-lg font-medium text-green-400';
+}
+
+/* ---------- RUN / RESET ---------- */
+function runSimulation() {
+  var bits  = document.getElementById('inp-bits').value.trim();
+  var fc    = parseFloat(document.getElementById('inp-fc').value);
+  var Tb    = parseFloat(document.getElementById('inp-tb').value);
+  var amp   = parseFloat(document.getElementById('inp-amp').value);
+  var noise = parseFloat(document.getElementById('inp-noise').value);
+  var map   = document.getElementById('inp-mapping').value;
+
+  var eb  = document.getElementById('err-box');
+  var err = validateInputs(bits, fc, Tb, amp);
+  if (err) { eb.textContent = err; eb.style.display = 'block'; return; }
+  eb.style.display = 'none';
+
+  var btn = document.getElementById('btn-run');
+  btn.disabled = true;
+  btn.innerHTML = '&#9203; Simulating...';
+
+  setTimeout(function() {
+    try {
+      var r = simulate(bits, fc, Tb, amp, noise, map);
+
+      document.getElementById('charts-placeholder').classList.add('hidden');
+      var out = document.getElementById('charts-output');
+      out.classList.remove('hidden', 'fade-up');
+      void out.offsetWidth;
+      out.classList.add('fade-up');
+
+      plotBinary(r);
+      plotCarrier(r);
+      plotI(r);
+      plotQ(r);
+      plotQPSK(r);
+      plotConst(r);
+      plotDemod(r);
+      showInfo(r);
+      showBER(r);
+      showStats(r);
+    } catch(e) {
+      console.error(e);
+      eb.textContent = 'Error: ' + e.message;
+      eb.style.display = 'block';
+    }
+    btn.disabled = false;
+    btn.innerHTML = '&#9654; Run Simulation';
+  }, 30);
+}
+
+function resetSimulation() {
+  document.getElementById('charts-placeholder').classList.remove('hidden');
+  document.getElementById('charts-output').classList.add('hidden');
+  document.getElementById('sim-info').classList.add('hidden');
+  document.getElementById('ber-panel').classList.add('hidden');
+  document.getElementById('demod-badge').classList.add('hidden');
+  document.getElementById('err-box').style.display = 'none';
+  ['stat-bits','stat-sr','stat-sym'].forEach(function(id){ document.getElementById(id).textContent = '--'; });
+  var st = document.getElementById('stat-status');
+  st.textContent = 'Ready'; st.className = 'text-lg font-medium text-gray-300';
+  document.getElementById('inp-bits').value = '';
+  document.getElementById('inp-fc').value   = '';
+  document.getElementById('inp-tb').value   = '';
+  document.getElementById('inp-amp').value  = '';
+  document.getElementById('inp-noise').value = '0';
+  document.getElementById('inp-mapping').value = 'gray';
+  updateNoiseDisplay(0);
+  renderSymbolMap('gray');
+}
+
+/* ---------- INIT ---------- */
+document.getElementById('inp-mapping').addEventListener('change', function() { renderSymbolMap(this.value); });
+updateNoiseDisplay(0);
+renderSymbolMap('gray');
+</script>
+</body>
+</html>
